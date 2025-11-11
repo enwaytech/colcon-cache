@@ -4,11 +4,11 @@
 
 from contextlib import suppress
 import hashlib
+import os
 from pathlib import Path
 
 from colcon_cache.cache import CacheLockfile
-from colcon_cache.event_handler \
-    import get_previous_lockfile, set_lockfile
+from colcon_cache.event_handler import get_previous_lockfile, set_lockfile
 from colcon_cache.task.lock import get_dependencies_lockfiles
 from colcon_core.logging import colcon_logger
 from colcon_core.plugin_system import satisfies_version
@@ -125,6 +125,9 @@ class GitLockTask(TaskExtensionPoint):
                     h.update(change.a_path.encode('utf-8'))
                     h.update(change.b_path.encode('utf-8'))
                     if not change.deleted_file:
-                        hash_object = repo.git.hash_object(change.b_path)
-                        h.update(bytes.fromhex(hash_object))
+                        if os.path.isfile(change.b_path):
+                            hash_object = repo.git.hash_object(change.b_path)
+                            h.update(bytes.fromhex(hash_object))
+                        elif os.path.isdir(change.b_path):
+                            h.update(bytes.fromhex(change.b_blob.hexsha))
         lockfile.checksums.current = h.hexdigest()
